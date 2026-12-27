@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin – ExamSync</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    :root {
+      --primary: #6c63ff; --primary-light: #8b85ff; --secondary: #3b82f6;
+      --accent: #10b981; --warning: #f59e0b; --danger: #ef4444;
+      --bg-dark: #0a0e1a; --bg-sidebar: #0d1117; --bg-card: rgba(255,255,255,0.04);
+      --glass: rgba(255,255,255,0.05); --glass-border: rgba(255,255,255,0.08);
+      --text-primary: #f1f5f9; --text-secondary: #94a3b8; --text-muted: #64748b;
+      --sidebar-w: 260px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg-dark); color: var(--text-primary); display: flex; min-height: 100vh; overflow-x: hidden; }
+
+    /* ── Sidebar ── (same as student) */
+    .sidebar { width: var(--sidebar-w); min-height: 100vh; background: var(--bg-sidebar); border-right: 1px solid var(--glass-border); display: flex; flex-direction: column; position: fixed; left: 0; top: 0; bottom: 0; z-index: 50; transition: transform 0.3s; }
+    .sidebar-logo { padding: 24px 20px 20px; border-bottom: 1px solid var(--glass-border); display: flex; align-items: center; gap: 10px; font-size: 1.2rem; font-weight: 800; background: linear-gradient(135deg, var(--primary), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .sidebar-profile { padding: 20px; border-bottom: 1px solid var(--glass-border); display: flex; align-items: center; gap: 12px; }
+    .avatar { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #ef4444, #f59e0b); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1rem; flex-shrink: 0; }
+    .profile-info .name { font-weight: 700; font-size: 0.9rem; }
+    .profile-info .sub  { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+    .admin-badge { display: inline-block; margin-top: 5px; padding: 2px 8px; border-radius: 50px; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+    .sidebar-nav { padding: 16px 12px; flex: 1; }
+    .nav-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); padding: 0 8px; margin: 16px 0 6px; }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; cursor: pointer; transition: all 0.2s; text-decoration: none; color: var(--text-secondary); font-size: 0.9rem; font-weight: 500; margin-bottom: 2px; }
+    .nav-item:hover { background: var(--glass); color: var(--text-primary); }
+    .nav-item.active { background: rgba(108,99,255,0.15); color: var(--primary-light); }
+    .nav-item i { width: 18px; text-align: center; }
+    .sidebar-footer { padding: 16px 12px; border-top: 1px solid var(--glass-border); }
+    .logout-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 0.9rem; font-weight: 500; border-radius: 10px; transition: all 0.2s; font-family: inherit; }
+    .logout-btn:hover { background: rgba(239,68,68,0.1); color: var(--danger); }
+
+    .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; }
+    .topbar { padding: 18px 32px; border-bottom: 1px solid var(--glass-border); display: flex; align-items: center; justify-content: space-between; background: rgba(10,14,26,0.8); backdrop-filter: blur(20px); position: sticky; top: 0; z-index: 40; }
+    .topbar-greeting h2 { font-size: 1.1rem; font-weight: 700; }
+    .topbar-greeting p { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
+    .topbar-right { display: flex; gap: 12px; align-items: center; }
+    .icon-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--glass-border); background: var(--glass); display: flex; align-items: center; justify-content: center; color: var(--text-secondary); cursor: pointer; transition: all 0.2s; }
+    .icon-btn:hover { color: var(--text-primary); background: rgba(255,255,255,0.08); }
+    .content { padding: 32px; flex: 1; }
+    .page-section { display: none; }
+    .page-section.active { display: block; animation: fadeInUp 0.3s ease; }
+    @keyframes fadeInUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+    /* ── Stats ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap: 18px; margin-bottom: 32px; }
+    .stat-card { background: var(--bg-card); border: 1px solid var(--glass-border); border-radius: 16px; padding: 20px 22px; display: flex; align-items: center; gap: 16px; transition: all 0.25s; animation: fadeInUp 0.4s ease both; }
+    .stat-card:hover { transform: translateY(-2px); border-color: rgba(108,99,255,0.2); }
+    .stat-icon { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; }
+    .stat-icon.purple { background: rgba(108,99,255,0.15); color: var(--primary); }
+    .stat-icon.blue   { background: rgba(59,130,246,0.15);  color: var(--secondary); }
+    .stat-icon.green  { background: rgba(16,185,129,0.15);  color: var(--accent); }
+    .stat-icon.amber  { background: rgba(245,158,11,0.15);  color: var(--warning); }
+    .stat-num { font-size: 1.8rem; font-weight: 800; line-height: 1; }
+    .stat-lbl { font-size: 0.78rem; color: var(--text-muted); margin-top: 3px; font-weight: 500; }
+    .section-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .section-hdr h3 { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .section-hdr h3 i { color: var(--primary); }
+
+    /* ── Upload Zone ── */
+    .upload-zone-wrap { background: var(--bg-card); border: 1px solid var(--glass-border); border-radius: 20px; padding: 32px; margin-bottom: 32px; }
+    .drop-zone {
+      border: 2px dashed rgba(108,99,255,0.4); border-radius: 16px; padding: 52px 24px;
+      text-align: center; cursor: pointer; transition: all 0.25s;
+      background: rgba(108,99,255,0.04);
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--primary); background: rgba(108,99,255,0.1);
+      transform: scale(1.01);
+    }
+    .drop-zone .dz-icon { font-size: 3rem; color: var(--primary); margin-bottom: 16px; opacity: 0.7; }
+    .drop-zone h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    .drop-zone p  { font-size: 0.85rem; color: var(--text-muted); }
+    .drop-zone .dz-hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 12px; padding: 6px 14px; background: rgba(255,255,255,0.04); border-radius: 50px; display: inline-block; }
+    #fileInfo { display: none; align-items: center; gap: 14px; margin-top: 20px; padding: 14px 18px; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); border-radius: 12px; }
+    #fileInfo i { color: var(--accent); font-size: 1.3rem; }
+    #fileName { font-weight: 600; font-size: 0.9rem; }
+    #fileSize  { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+    .upload-actions { display: flex; gap: 12px; margin-top: 20px; align-items: center; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 22px; border-radius: 10px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.25s; border: none; font-family: inherit; }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #fff; box-shadow: 0 4px 20px rgba(108,99,255,0.3); }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(108,99,255,0.5); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-ghost { background: transparent; color: var(--text-secondary); border: 1px solid var(--glass-border); }
+    .btn-ghost:hover { background: var(--glass); color: var(--text-primary); }
+    .progress-wrap { margin-top: 16px; display: none; }
+    .progress-bar { height: 6px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; transition: width 0.4s ease; border-radius: 99px; }
+    #uploadStatus { font-size: 0.82rem; color: var(--text-muted); margin-top: 8px; }
+
+    /* ── Table ── */
+    .table-wrap { background: var(--bg-card); border: 1px solid var(--glass-border); border-radius: 16px; overflow: hidden; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 800px; }
+    th { padding: 13px 16px; text-align: left; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); background: rgba(255,255,255,0.02); border-bottom: 1px solid var(--glass-border); }
+    td { padding: 13px 16px; font-size: 0.86rem; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .subject-pill { font-weight: 600; }
+    .course-tag { display: inline-block; padding: 3px 9px; border-radius: 6px; background: rgba(59,130,246,0.12); color: #93c5fd; font-size: 0.78rem; font-weight: 600; }
+    .time-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 0.82rem; color: var(--text-secondary); }
+    .time-chip i { color: var(--primary); font-size: 0.72rem; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 50px; font-size: 0.72rem; font-weight: 600; }
+    .badge-scheduled   { background: rgba(59,130,246,0.15);  color: #93c5fd; border: 1px solid rgba(59,130,246,0.2); }
+    .badge-rescheduled { background: rgba(245,158,11,0.15);  color: #fcd34d; border: 1px solid rgba(245,158,11,0.2); }
+    .badge-cancelled   { background: rgba(239,68,68,0.15);   color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
+    .action-btns { display: flex; gap: 6px; }
+    .action-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--glass-border); background: none; cursor: pointer; color: var(--text-muted); transition: all 0.2s; display: flex; align-items: center; justify-content: center; font-size: 0.82rem; }
+    .edit-btn:hover { background: rgba(59,130,246,0.15); color: var(--secondary); border-color: rgba(59,130,246,0.3); }
+    .cancel-btn:hover:not(:disabled) { background: rgba(239,68,68,0.15); color: var(--danger); border-color: rgba(239,68,68,0.3); }
+    .cancel-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    /* ── Logs ── */
+    .logs-list { display: flex; flex-direction: column; gap: 10px; }
+    .log-entry { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: var(--bg-card); border: 1px solid var(--glass-border); border-radius: 12px; }
+    .log-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .log-normal { background: rgba(59,130,246,0.12); color: var(--secondary); }
+    .log-urgent { background: rgba(239,68,68,0.12); color: var(--danger); }
+    .log-update { background: rgba(245,158,11,0.12); color: var(--warning); }
+    .log-info .log-subject { font-weight: 600; font-size: 0.9rem; }
+    .log-info .log-meta { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+    .log-info { flex: 1; }
+    .log-time { font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; }
+    .log-status { font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 50px; white-space: nowrap; }
+    .log-ok   { background: rgba(16,185,129,0.12); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.2); }
+    .log-warn { background: rgba(245,158,11,0.12); color: #fcd34d; border: 1px solid rgba(245,158,11,0.2); }
+
+    /* ── Edit Modal ── */
+    .modal-overlay { display: none; position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.65); backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay.active { display: flex; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from{opacity:0}to{opacity:1} }
+    .modal { background: #111827; border: 1px solid var(--glass-border); border-radius: 24px; width: 100%; max-width: 480px; overflow: hidden; animation: slideUp 0.3s ease; box-shadow: 0 40px 80px rgba(0,0,0,0.5); }
+    @keyframes slideUp { from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)} }
+    .modal-header { padding: 24px 28px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--glass-border); }
+    .modal-header h2 { font-size: 1.1rem; font-weight: 700; }
+    .modal-close { background: none; border: none; color: var(--text-muted); font-size: 1.2rem; cursor: pointer; padding: 4px 8px; border-radius: 8px; }
+    .modal-close:hover { color: var(--text-primary); background: var(--glass); }
+    .modal-body { padding: 24px 28px 28px; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 7px; }
+    .form-group input, .form-group select { width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.06); border: 1px solid var(--glass-border); border-radius: 10px; color: var(--text-primary); font-size: 0.9rem; font-family: inherit; outline: none; transition: all 0.2s; }
+    .form-group input:focus, .form-group select:focus { border-color: var(--primary); background: rgba(108,99,255,0.08); box-shadow: 0 0 0 3px rgba(108,99,255,0.15); }
+    .form-group select option { background: #111827; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+    /* ── Toast ── */
+    .toast-container { position: fixed; top: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+    .toast { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 14px; min-width: 280px; font-size: 0.88rem; font-weight: 500; backdrop-filter: blur(20px); animation: toastIn 0.3s ease; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+    .toast.success { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); color: #6ee7b7; }
+    .toast.error   { background: rgba(239,68,68,0.15);  border: 1px solid rgba(239,68,68,0.3);  color: #fca5a5; }
+    .toast.info    { background: rgba(59,130,246,0.15);  border: 1px solid rgba(59,130,246,0.3);  color: #93c5fd; }
+    .toast.warning { background: rgba(245,158,11,0.15);  border: 1px solid rgba(245,158,11,0.3);  color: #fcd34d; }
+    @keyframes toastIn { from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)} }
+    @keyframes toastOut { to{opacity:0;transform:translateX(30px)} }
+    .loading-spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.2); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; }
+    @keyframes spin { to{transform:rotate(360deg)} }
+
+    /* Mobile */
+    .menu-toggle { display: none; }
+    @media(max-width:900px){
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; }
+      .menu-toggle { display: flex; }
+      .content { padding: 16px; }
+      .topbar { padding: 14px 16px; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><i class="fas fa-calendar-check"></i> ExamSync</div>
+    <div class="sidebar-profile">
+      <div class="avatar" id="adminInitials">AD</div>
+      <div class="profile-info">
+        <div class="name" id="adminName">Administrator</div>
+        <div class="sub">System Admin</div>
+        <div class="admin-badge">Admin</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">Dashboard</div>
+      <a class="nav-item active" onclick="showSection('dashboard',this)"><i class="fas fa-tachometer-alt"></i> Overview</a>
+      <div class="nav-label">Exams</div>
+      <a class="nav-item" onclick="showSection('upload',this)"><i class="fas fa-upload"></i> Upload Timetable</a>
+      <a class="nav-item" onclick="showSection('exams',this)"><i class="fas fa-table"></i> All Exams</a>
+      <div class="nav-label">Reports</div>
+      <a class="nav-item" onclick="showSection('logs',this)"><i class="fas fa-list-alt"></i> Reminder Logs</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="logout-btn" onclick="window.authFunctions.signOut()">
+        <i class="fas fa-sign-out-alt"></i> Sign Out
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="icon-btn menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">
+          <i class="fas fa-bars"></i>
+        </button>
+        <div class="topbar-greeting">
+          <h2>Admin Panel &nbsp;–&nbsp; <span id="greetingName">Admin</span> 🛠️</h2>
+          <p id="currentDate">—</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="icon-btn" onclick="window.adminFunctions.loadAllExams()" title="Refresh">
+          <i class="fas fa-sync-alt"></i>
+        </button>
+        <div class="icon-btn"><i class="fas fa-bell"></i></div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ─── Dashboard Overview ─── -->
+      <section class="page-section active" id="sec-dashboard">
+        <div class="stats-grid">
+          <div class="stat-card" style="animation-delay:0.1s">
+            <div class="stat-icon purple"><i class="fas fa-file-alt"></i></div>
+            <div><div class="stat-num" id="statTotalExams">—</div><div class="stat-lbl">Total Exams</div></div>
+          </div>
+          <div class="stat-card" style="animation-delay:0.2s">
+            <div class="stat-icon blue"><i class="fas fa-graduation-cap"></i></div>
+            <div><div class="stat-num" id="statCourses">—</div><div class="stat-lbl">Active Courses</div></div>
+          </div>
+          <div class="stat-card" style="animation-delay:0.3s">
+            <div class="stat-icon green"><i class="fas fa-calendar-check"></i></div>
+            <div><div class="stat-num" id="statActive">—</div><div class="stat-lbl">Active Exams</div></div>
+          </div>
+          <div class="stat-card" style="animation-delay:0.4s">
+            <div class="stat-icon amber"><i class="fas fa-clock"></i></div>
+            <div><div class="stat-num" id="statUpcoming">—</div><div class="stat-lbl">Upcoming</div></div>
+          </div>
+        </div>
+
+        <div class="section-hdr" style="margin-bottom:16px;">
+          <h3><i class="fas fa-history"></i> Recent Activity</h3>
+        </div>
+        <div class="logs-list" id="logsContainerDash"></div>
+      </section>
+
+      <!-- ─── Upload Section ─── -->
+      <section class="page-section" id="sec-upload">
+        <div class="section-hdr"><h3><i class="fas fa-upload"></i> Upload Exam Timetable</h3></div>
+        <div class="upload-zone-wrap">
+          <div class="drop-zone" id="dropZone">
+            <div class="dz-icon"><i class="fas fa-file-csv"></i></div>
+            <h3>Drop your CSV file here</h3>
+            <p>or click to browse from your computer</p>
+            <div class="dz-hint"><i class="fas fa-info-circle"></i> Required columns: subject, course, semester, date, startTime, venue</div>
+          </div>
+          <input type="file" id="csvFileInput" accept=".csv" style="display:none;" />
+
+          <div id="fileInfo">
+            <i class="fas fa-file-csv"></i>
+            <div>
+              <div id="fileName">—</div>
+              <div id="fileSize">—</div>
+            </div>
+            <div style="margin-left:auto;">
+              <button class="btn btn-ghost" onclick="document.getElementById('fileInfo').style.display='none';window.adminFunctions._selectedFile=null;" style="padding:6px 14px;font-size:0.82rem;">
+                <i class="fas fa-times"></i> Remove
+              </button>
+            </div>
+          </div>
+
+          <div class="upload-actions">
+            <button class="btn btn-primary" onclick="window.adminFunctions.triggerUpload()">
+              <i class="fas fa-cloud-upload-alt"></i> Upload & Process
+            </button>
+            <a href="../../sample-data/timetable.csv" download class="btn btn-ghost">
+              <i class="fas fa-download"></i> Sample CSV
+            </a>
+          </div>
+
+          <div class="progress-wrap" id="uploadProgress">
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+            <div id="uploadStatus"></div>
+          </div>
+        </div>
+
+        <!-- CSV Format Reference -->
+        <div style="background:rgba(108,99,255,0.05);border:1px solid rgba(108,99,255,0.15);border-radius:16px;padding:24px;">
+          <h4 style="font-size:0.9rem;font-weight:700;margin-bottom:14px;color:var(--primary-light);"><i class="fas fa-info-circle"></i> CSV Format</h4>
+          <pre style="background:rgba(0,0,0,0.3);padding:14px 18px;border-radius:10px;font-size:0.82rem;color:#e2e8f0;overflow-x:auto;line-height:1.7;">subject,course,semester,date,startTime,venue
+Cloud Computing,BCA,5,2026-12-02,10:00,Hall A
+Operating Systems,BCA,5,2026-12-04,10:00,Hall B
+Software Engineering,B.Tech CSE,5,2026-12-03,10:00,Hall D</pre>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:16px;">
+            <div style="font-size:0.78rem;color:var(--text-muted);"><span style="color:#a5f3fc;font-weight:600;">date</span> → YYYY-MM-DD</div>
+            <div style="font-size:0.78rem;color:var(--text-muted);"><span style="color:#a5f3fc;font-weight:600;">startTime</span> → HH:MM (24h)</div>
+            <div style="font-size:0.78rem;color:var(--text-muted);"><span style="color:#a5f3fc;font-weight:600;">semester</span> → Integer 1–8</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── All Exams Section ─── -->
+      <section class="page-section" id="sec-exams">
+        <div class="section-hdr">
+          <h3><i class="fas fa-table"></i> All Exams</h3>
+          <button class="btn btn-ghost" onclick="window.adminFunctions.loadAllExams()" style="padding:8px 16px;font-size:0.82rem;">
+            <i class="fas fa-sync-alt"></i> Refresh
+          </button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Subject</th><th>Course</th><th>Sem</th><th>Date</th>
+                <th>Time</th><th>Venue</th><th>Status</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminExamsTbody">
+              <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:40px;">Loading exams...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ─── Logs Section ─── -->
+      <section class="page-section" id="sec-logs">
+        <div class="section-hdr">
+          <h3><i class="fas fa-list-alt"></i> Reminder Logs</h3>
+          <span style="font-size:0.78rem;color:var(--text-muted);">Today's activity</span>
+        </div>
+        <div class="logs-list" id="logsContainer"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Edit Exam Modal -->
+  <div class="modal-overlay" id="editModal" onclick="handleEditOverlayClick(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <h2><i class="fas fa-edit" style="color:var(--primary);margin-right:8px;"></i>Edit Exam</h2>
+        <button class="modal-close" onclick="window.adminFunctions.closeEditModal()"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Subject</label>
+          <input type="text" id="editSubject" placeholder="e.g. Cloud Computing" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="editDate" />
+          </div>
+          <div class="form-group">
+            <label>Time (HH:MM)</label>
+            <input type="time" id="editTime" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Venue</label>
+          <input type="text" id="editVenue" placeholder="e.g. Hall A" />
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="editStatus">
+            <option value="scheduled">Scheduled</option>
+            <option value="rescheduled">Rescheduled</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" onclick="window.adminFunctions.closeEditModal()">Cancel</button>
+          <button class="btn btn-primary" id="saveEditBtn" onclick="window.adminFunctions.saveEdit()">
+            <i class="fas fa-save"></i> Save Changes
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/amazon-cognito-identity-js@6.3.7/dist/amazon-cognito-identity.min.js"></script>
+  <script src="app.js"></script>
+  <script>
+    function showSection(name, el) {
+      document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('sec-' + name).classList.add('active');
+      if (el) el.classList.add('active');
+      if (window.innerWidth < 900) document.getElementById('sidebar').classList.remove('open');
+    }
+    function handleEditOverlayClick(e) {
+      if (e.target === document.getElementById('editModal')) window.adminFunctions.closeEditModal();
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      await window.adminFunctions.init();
+      // Mirror logs to dashboard
+      const dashLogs = document.getElementById('logsContainerDash');
+      if (dashLogs) {
+        setTimeout(() => {
+          const src = document.getElementById('logsContainer');
+          if (src) dashLogs.innerHTML = src.innerHTML;
+        }, 200);
+      }
+    });
+  </script>
+</body>
+</html>

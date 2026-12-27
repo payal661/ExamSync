@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExamSync – Smart Exam Timetable System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    :root {
+      --primary: #6c63ff;
+      --primary-light: #8b85ff;
+      --secondary: #3b82f6;
+      --accent: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --bg-dark: #0a0e1a;
+      --bg-card: rgba(255,255,255,0.04);
+      --bg-card-hover: rgba(255,255,255,0.07);
+      --glass: rgba(255,255,255,0.05);
+      --glass-border: rgba(255,255,255,0.1);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Animated Background ── */
+    .bg-canvas {
+      position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+    }
+    .orb {
+      position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.35;
+      animation: orbFloat 12s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 600px; height: 600px; background: radial-gradient(circle, #6c63ff, transparent); top: -200px; left: -200px; animation-duration: 14s; }
+    .orb-2 { width: 500px; height: 500px; background: radial-gradient(circle, #3b82f6, transparent); bottom: -150px; right: -150px; animation-duration: 18s; animation-delay: -5s; }
+    .orb-3 { width: 350px; height: 350px; background: radial-gradient(circle, #10b981, transparent); top: 40%; left: 50%; transform: translate(-50%,-50%); animation-duration: 10s; animation-delay: -3s; opacity: 0.18; }
+    @keyframes orbFloat {
+      0% { transform: translate(0,0) scale(1); }
+      100% { transform: translate(40px, 30px) scale(1.08); }
+    }
+    .grid-lines {
+      position: absolute; inset: 0;
+      background-image: linear-gradient(rgba(108,99,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(108,99,255,0.06) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+
+    /* ── Navbar ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 5%;
+      background: rgba(10,14,26,0.7);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .nav-logo {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 1.4rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      text-decoration: none;
+    }
+    .nav-logo i { font-size: 1.5rem; background: linear-gradient(135deg, var(--primary), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .nav-actions { display: flex; gap: 12px; align-items: center; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 22px; border-radius: 10px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.25s; border: none; text-decoration: none; font-family: inherit; }
+    .btn-ghost { background: transparent; color: var(--text-secondary); border: 1px solid var(--glass-border); }
+    .btn-ghost:hover { background: var(--glass); color: var(--text-primary); }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #fff; box-shadow: 0 4px 20px rgba(108,99,255,0.35); }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(108,99,255,0.5); }
+    .btn-outline { background: transparent; color: var(--primary); border: 1.5px solid var(--primary); }
+    .btn-outline:hover { background: rgba(108,99,255,0.1); }
+
+    /* ── Hero ── */
+    .hero {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 120px 5% 80px;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 16px; border-radius: 50px;
+      background: rgba(108,99,255,0.15); border: 1px solid rgba(108,99,255,0.3);
+      color: var(--primary-light); font-size: 0.82rem; font-weight: 600;
+      margin-bottom: 28px; animation: fadeInUp 0.6s ease both;
+    }
+    .hero-badge span { width: 6px; height: 6px; background: var(--primary); border-radius: 50%; animation: pulse 1.5s ease infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.4)} }
+    .hero h1 {
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 900; line-height: 1.1;
+      margin-bottom: 20px;
+      animation: fadeInUp 0.7s 0.1s ease both;
+    }
+    .hero h1 .gradient-text {
+      background: linear-gradient(135deg, var(--primary), var(--secondary), #22d3ee);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-size: 200% auto; animation: gradientFlow 4s linear infinite;
+    }
+    @keyframes gradientFlow { 0%{background-position:0%} 100%{background-position:200%} }
+    .hero p {
+      font-size: 1.15rem; color: var(--text-secondary); max-width: 600px; line-height: 1.7;
+      margin-bottom: 36px; animation: fadeInUp 0.7s 0.2s ease both;
+    }
+    .hero-cta { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; animation: fadeInUp 0.7s 0.3s ease both; }
+    .hero-icon {
+      font-size: 5rem; margin-bottom: 28px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+    @keyframes fadeInUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+
+    /* ── Feature Pills ── */
+    .feature-pills {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+      margin-bottom: 40px; animation: fadeInUp 0.7s 0.35s ease both;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: 50px; font-size: 0.82rem; font-weight: 500;
+      background: var(--glass); border: 1px solid var(--glass-border); color: var(--text-secondary);
+    }
+    .pill i { color: var(--primary); }
+
+    /* ── Stats Bar ── */
+    .stats-bar {
+      position: relative; z-index: 1;
+      display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+      padding: 28px 5%; background: rgba(255,255,255,0.02); border-top: 1px solid var(--glass-border);
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .stat-item { text-align: center; }
+    .stat-item .num { font-size: 2rem; font-weight: 800; background: linear-gradient(135deg,var(--primary),var(--secondary)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .stat-item .lbl { font-size: 0.82rem; color: var(--text-muted); font-weight: 500; margin-top: 2px; }
+
+    /* ── Features Section ── */
+    .features {
+      position: relative; z-index: 1;
+      padding: 100px 5%; max-width: 1200px; margin: 0 auto;
+    }
+    .section-header { text-align: center; margin-bottom: 60px; }
+    .section-header h2 { font-size: 2.2rem; font-weight: 800; margin-bottom: 12px; }
+    .section-header p { color: var(--text-secondary); font-size: 1rem; }
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+    .feature-card {
+      background: var(--bg-card); border: 1px solid var(--glass-border); border-radius: 20px;
+      padding: 32px; transition: all 0.3s;
+      animation: fadeInUp 0.6s ease both;
+    }
+    .feature-card:hover { background: var(--bg-card-hover); transform: translateY(-4px); border-color: rgba(108,99,255,0.3); box-shadow: 0 20px 40px rgba(0,0,0,0.3); }
+    .feature-icon {
+      width: 56px; height: 56px; border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; margin-bottom: 20px;
+    }
+    .feature-icon.purple { background: rgba(108,99,255,0.15); color: var(--primary); }
+    .feature-icon.blue { background: rgba(59,130,246,0.15); color: var(--secondary); }
+    .feature-icon.green { background: rgba(16,185,129,0.15); color: var(--accent); }
+    .feature-icon.amber { background: rgba(245,158,11,0.15); color: var(--warning); }
+    .feature-icon.red { background: rgba(239,68,68,0.15); color: var(--danger); }
+    .feature-icon.cyan { background: rgba(34,211,238,0.15); color: #22d3ee; }
+    .feature-card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 10px; }
+    .feature-card p { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.6; }
+
+    /* ── How It Works ── */
+    .how-it-works { position: relative; z-index: 1; padding: 80px 5%; max-width: 1000px; margin: 0 auto; }
+    .steps { display: flex; flex-direction: column; gap: 0; }
+    .step { display: flex; gap: 24px; align-items: flex-start; padding-bottom: 40px; position: relative; }
+    .step:not(:last-child)::after {
+      content: ''; position: absolute; left: 27px; top: 56px; width: 2px;
+      height: calc(100% - 56px);
+      background: linear-gradient(to bottom, var(--primary), transparent);
+    }
+    .step-num {
+      width: 54px; height: 54px; flex-shrink: 0; border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 1.1rem;
+      box-shadow: 0 0 20px rgba(108,99,255,0.4);
+    }
+    .step-content h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 6px; margin-top: 12px; }
+    .step-content p { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.6; }
+
+    /* ── CTA Banner ── */
+    .cta-banner {
+      position: relative; z-index: 1; margin: 0 5% 80px;
+      background: linear-gradient(135deg, rgba(108,99,255,0.2), rgba(59,130,246,0.15));
+      border: 1px solid rgba(108,99,255,0.3); border-radius: 24px;
+      padding: 60px 40px; text-align: center;
+      max-width: 1200px; margin-inline: auto;
+    }
+    .cta-banner h2 { font-size: 2rem; font-weight: 800; margin-bottom: 12px; }
+    .cta-banner p { color: var(--text-secondary); margin-bottom: 28px; }
+
+    /* ── Footer ── */
+    footer {
+      position: relative; z-index: 1;
+      border-top: 1px solid var(--glass-border);
+      padding: 32px 5%; text-align: center; color: var(--text-muted); font-size: 0.85rem;
+    }
+    footer span { color: var(--primary); }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,0.65); backdrop-filter: blur(8px);
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-overlay.active { display: flex; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+    .modal {
+      background: #111827; border: 1px solid var(--glass-border); border-radius: 24px;
+      width: 100%; max-width: 440px; overflow: hidden;
+      animation: slideUp 0.3s ease;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.5);
+    }
+    @keyframes slideUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+    .modal-header {
+      padding: 28px 32px 0;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-header h2 { font-size: 1.4rem; font-weight: 800; }
+    .modal-close { background: none; border: none; color: var(--text-muted); font-size: 1.3rem; cursor: pointer; padding: 4px; border-radius: 8px; }
+    .modal-close:hover { color: var(--text-primary); background: var(--glass); }
+    .tab-row {
+      display: flex; margin: 20px 32px 0; gap: 0;
+      background: rgba(255,255,255,0.05); border-radius: 12px; padding: 4px;
+    }
+    .tab-btn {
+      flex: 1; padding: 9px; border: none; background: none; cursor: pointer;
+      border-radius: 9px; font-size: 0.88rem; font-weight: 600; color: var(--text-muted);
+      transition: all 0.2s; font-family: inherit;
+    }
+    .tab-btn.active { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #fff; }
+    .modal-body { padding: 24px 32px 32px; }
+    .form-group { margin-bottom: 18px; position: relative; }
+    .form-group label {
+      display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary);
+      margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .form-group input, .form-group select {
+      width: 100%; padding: 12px 16px; background: rgba(255,255,255,0.06);
+      border: 1px solid var(--glass-border); border-radius: 12px;
+      color: var(--text-primary); font-size: 0.95rem; font-family: inherit;
+      transition: all 0.2s; outline: none;
+    }
+    .form-group input:focus, .form-group select:focus {
+      border-color: var(--primary); background: rgba(108,99,255,0.08);
+      box-shadow: 0 0 0 3px rgba(108,99,255,0.15);
+    }
+    .form-group input::placeholder { color: var(--text-muted); }
+    .form-group select option { background: #111827; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .btn-full { width: 100%; justify-content: center; padding: 13px; font-size: 1rem; border-radius: 12px; margin-top: 6px; }
+    .modal-footer-text { text-align: center; margin-top: 16px; font-size: 0.85rem; color: var(--text-muted); }
+    .modal-footer-text a { color: var(--primary); cursor: pointer; text-decoration: none; }
+    .modal-footer-text a:hover { text-decoration: underline; }
+    .form-tab { display: none; }
+    .form-tab.active { display: block; }
+
+    /* ── Toast ── */
+    .toast-container { position: fixed; top: 80px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+    .toast {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 20px; border-radius: 14px; min-width: 280px; max-width: 380px;
+      backdrop-filter: blur(20px); font-size: 0.88rem; font-weight: 500;
+      animation: toastIn 0.3s ease; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .toast.success { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); color: #6ee7b7; }
+    .toast.error { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; }
+    .toast.info { background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.3); color: #93c5fd; }
+    @keyframes toastIn { from{opacity:0;transform:translateX(30px)} to{opacity:1;transform:translateX(0)} }
+    .loading-spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Responsive ── */
+    @media(max-width: 768px) {
+      nav { padding: 1rem 4%; }
+      .hero h1 { font-size: 2rem; }
+      .hero p { font-size: 1rem; }
+      .stats-bar { gap: 24px; }
+      .modal { border-radius: 20px; }
+      .modal-header, .tab-row, .modal-body { padding-inline: 20px; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Animated Background -->
+  <div class="bg-canvas">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grid-lines"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Navbar -->
+  <nav>
+    <a href="#" class="nav-logo"><i class="fas fa-calendar-check"></i> ExamSync</a>
+    <div class="nav-actions">
+      <button class="btn btn-ghost" onclick="openModal()"><i class="fas fa-sign-in-alt"></i> Login</button>
+      <button class="btn btn-primary" onclick="openModal('register')"><i class="fas fa-user-plus"></i> Sign Up</button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-badge"><span></span> Powered by AWS Serverless</div>
+    <div class="hero-icon"><i class="fas fa-calendar-check"></i></div>
+    <h1>Never Miss An Exam<br><span class="gradient-text">Again.</span></h1>
+    <p>A smart, cloud-powered exam timetable system. Admins upload once — every student sees their personalised schedule and gets automatic email reminders.</p>
+    <div class="feature-pills">
+      <div class="pill"><i class="fas fa-bell"></i> Auto Reminders</div>
+      <div class="pill"><i class="fas fa-user-shield"></i> Role-Based Access</div>
+      <div class="pill"><i class="fas fa-cloud"></i> AWS Serverless</div>
+      <div class="pill"><i class="fas fa-mobile-alt"></i> Mobile Ready</div>
+      <div class="pill"><i class="fas fa-lock"></i> Secured with Cognito</div>
+    </div>
+    <div class="hero-cta">
+      <button class="btn btn-primary" style="font-size:1rem;padding:14px 32px;" onclick="openModal()"><i class="fas fa-rocket"></i> Get Started</button>
+      <a href="#features" class="btn btn-ghost" style="font-size:1rem;padding:14px 32px;"><i class="fas fa-info-circle"></i> Learn More</a>
+    </div>
+  </section>
+
+  <!-- Stats Bar -->
+  <div class="stats-bar">
+    <div class="stat-item"><div class="num">100%</div><div class="lbl">Serverless</div></div>
+    <div class="stat-item"><div class="num">AWS</div><div class="lbl">Free Tier</div></div>
+    <div class="stat-item"><div class="num">10min</div><div class="lbl">Reminder Cycle</div></div>
+    <div class="stat-item"><div class="num">2</div><div class="lbl">Reminder Windows</div></div>
+    <div class="stat-item"><div class="num">0</div><div class="lbl">Missed Exams</div></div>
+  </div>
+
+  <!-- Features Section -->
+  <section class="features" id="features">
+    <div class="section-header">
+      <h2>Everything You Need</h2>
+      <p>Purpose-built for students and administrators in academic institutions.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card" style="animation-delay:0.1s">
+        <div class="feature-icon purple"><i class="fas fa-upload"></i></div>
+        <h3>One-Click CSV Upload</h3>
+        <p>Admins drag and drop a CSV file. The system parses, validates, and populates every student's timetable instantly.</p>
+      </div>
+      <div class="feature-card" style="animation-delay:0.2s">
+        <div class="feature-icon blue"><i class="fas fa-table"></i></div>
+        <h3>Personal Timetable</h3>
+        <p>Each student sees only their own exams — filtered automatically by course and semester. No confusion, no clutter.</p>
+      </div>
+      <div class="feature-card" style="animation-delay:0.3s">
+        <div class="feature-icon green"><i class="fas fa-envelope"></i></div>
+        <h3>Smart Email Reminders</h3>
+        <p>Automatic reminders hit your inbox 1 day and 1 hour before every exam. Built on Amazon SES for reliability.</p>
+      </div>
+      <div class="feature-card" style="animation-delay:0.4s">
+        <div class="feature-icon amber"><i class="fas fa-edit"></i></div>
+        <h3>Reschedule Alerts</h3>
+        <p>When an admin reschedules or cancels an exam, every affected student is notified by email instantly.</p>
+      </div>
+      <div class="feature-card" style="animation-delay:0.5s">
+        <div class="feature-icon red"><i class="fas fa-shield-alt"></i></div>
+        <h3>Role-Based Security</h3>
+        <p>Cognito-powered authentication with separate admin and student roles. Pre-signed URLs for secure uploads.</p>
+      </div>
+      <div class="feature-card" style="animation-delay:0.6s">
+        <div class="feature-icon cyan"><i class="fas fa-chart-line"></i></div>
+        <h3>Reminder Logs</h3>
+        <p>Admins can view a complete log of all reminders sent — who was notified, when, and for which exam.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section class="how-it-works">
+    <div class="section-header">
+      <h2>How It Works</h2>
+      <p>Simple, automated, and reliable — in 5 steps.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <h3>Admin Uploads CSV</h3>
+          <p>The administrator logs in, drags and drops a CSV file with the exam schedule. A pre-signed S3 URL is used for secure, direct-to-cloud upload.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <h3>Lambda Processes & Stores</h3>
+          <p>An S3 event triggers the uploadTimetable Lambda, which validates each row and saves exam records to DynamoDB.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <h3>Students Log In & View</h3>
+          <p>Students register and log in via Cognito. The getMyExams Lambda returns only their relevant exams based on course and semester.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <h3>EventBridge Triggers Reminders</h3>
+          <p>Every 10 minutes, EventBridge fires the sendReminders Lambda, which checks for exams due in ~24 hours or ~1 hour.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <h3>SES Emails Students</h3>
+          <p>Amazon SES delivers beautifully formatted reminder emails. The exam record is flagged to prevent duplicate sends.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Banner -->
+  <div class="cta-banner" style="margin:0 5% 80px; max-width:1100px; margin-inline:auto; margin-bottom:80px;">
+    <h2>Ready to Get Started?</h2>
+    <p>Set up in minutes. Deploy on AWS Free Tier. Zero missed exams.</p>
+    <button class="btn btn-primary" style="font-size:1rem;padding:14px 36px;" onclick="openModal('register')"><i class="fas fa-rocket"></i> Create Your Account</button>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <p>Built with <span>♥</span> on <span>AWS Serverless</span> — S3 · Lambda · DynamoDB · Cognito · SES · EventBridge</p>
+    <p style="margin-top:8px;opacity:0.5;">© 2026 ExamSync. MIT License.</p>
+  </footer>
+
+  <!-- Login / Register Modal -->
+  <div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Welcome Back</h2>
+        <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="tab-row">
+        <button class="tab-btn active" onclick="switchModalTab('login')" id="loginTabBtn">Login</button>
+        <button class="tab-btn" onclick="switchModalTab('register')" id="registerTabBtn">Register</button>
+      </div>
+      <div class="modal-body">
+        <!-- Login Form -->
+        <div class="form-tab active" id="loginTab">
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email" />
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password" />
+          </div>
+          <div class="form-group">
+            <label>Role</label>
+            <select id="loginRole">
+              <option value="student">Student</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-full" id="loginBtn" onclick="handleLogin()">
+            <i class="fas fa-sign-in-alt"></i> Sign In
+          </button>
+          <p class="modal-footer-text">Don't have an account? <a onclick="switchModalTab('register')">Register here</a></p>
+        </div>
+
+        <!-- Register Form -->
+        <div class="form-tab" id="registerTab">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Full Name</label>
+              <input type="text" id="regName" placeholder="Your Name" />
+            </div>
+            <div class="form-group">
+              <label>Roll Number</label>
+              <input type="text" id="regRoll" placeholder="BCA5001" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="regEmail" placeholder="you@college.edu" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Course</label>
+              <select id="regCourse">
+                <option value="BCA">BCA</option>
+                <option value="B.Tech CSE">B.Tech CSE</option>
+                <option value="B.Tech IT">B.Tech IT</option>
+                <option value="MCA">MCA</option>
+                <option value="B.Sc CS">B.Sc CS</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Semester</label>
+              <select id="regSemester">
+                <option value="1">1st</option><option value="2">2nd</option>
+                <option value="3">3rd</option><option value="4">4th</option>
+                <option value="5">5th</option><option value="6">6th</option>
+                <option value="7">7th</option><option value="8">8th</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="regPassword" placeholder="Min 8 chars, upper + number" />
+          </div>
+          <button class="btn btn-primary btn-full" id="registerBtn" onclick="handleRegister()">
+            <i class="fas fa-user-plus"></i> Create Account
+          </button>
+          <p class="modal-footer-text">Already registered? <a onclick="switchModalTab('login')">Sign in</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cognito Identity SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/amazon-cognito-identity-js@6.3.7/dist/amazon-cognito-identity.min.js"></script>
+  <script src="app.js"></script>
+  <script>
+    // Modal controls
+    function openModal(tab = 'login') {
+      document.getElementById('modalOverlay').classList.add('active');
+      switchModalTab(tab);
+    }
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('active');
+    }
+    function handleOverlayClick(e) {
+      if (e.target === document.getElementById('modalOverlay')) closeModal();
+    }
+    function switchModalTab(tab) {
+      document.querySelectorAll('.form-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tab + 'Tab').classList.add('active');
+      document.getElementById(tab + 'TabBtn').classList.add('active');
+      document.getElementById('modalTitle').textContent = tab === 'login' ? 'Welcome Back' : 'Create Account';
+    }
+    function setLoading(btnId, loading, text, icon) {
+      const btn = document.getElementById(btnId);
+      btn.disabled = loading;
+      btn.innerHTML = loading
+        ? `<span class="loading-spinner"></span> Please wait...`
+        : `<i class="fas fa-${icon}"></i> ${text}`;
+    }
+    async function handleLogin() {
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const role = document.getElementById('loginRole').value;
+      if (!email || !password) { showToast('Please fill in all fields.', 'error'); return; }
+      setLoading('loginBtn', true, 'Sign In', 'sign-in-alt');
+      try {
+        await window.authFunctions.signIn(email, password, role);
+      } catch(err) {
+        showToast(err.message || 'Login failed. Check credentials.', 'error');
+        setLoading('loginBtn', false, 'Sign In', 'sign-in-alt');
+      }
+    }
+    async function handleRegister() {
+      const name = document.getElementById('regName').value.trim();
+      const roll = document.getElementById('regRoll').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const course = document.getElementById('regCourse').value;
+      const semester = document.getElementById('regSemester').value;
+      const password = document.getElementById('regPassword').value;
+      if (!name || !roll || !email || !password) { showToast('Please fill in all fields.', 'error'); return; }
+      setLoading('registerBtn', true, 'Create Account', 'user-plus');
+      try {
+        await window.authFunctions.signUp(name, roll, email, password, course, semester);
+        showToast('Account created! You can now log in.', 'success');
+        setTimeout(() => switchModalTab('login'), 2000);
+      } catch(err) {
+        showToast(err.message || 'Registration failed.', 'error');
+      }
+      setLoading('registerBtn', false, 'Create Account', 'user-plus');
+    }
+
+    // Check if already logged in
+    window.addEventListener('load', () => {
+      const user = window.authFunctions.getCurrentUser();
+      if (user) {
+        const role = user['cognito:groups']?.[0] || user['custom:role'];
+        if (role === 'admin') window.location.href = 'admin.html';
+        else window.location.href = 'student.html';
+      }
+    });
+  </script>
+</body>
+</html>

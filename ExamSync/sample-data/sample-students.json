@@ -1,0 +1,37 @@
+[
+  {
+    "studentId": "BCA5001",
+    "name": "Priya Sharma",
+    "email": "priya.sharma@example.com",
+    "course": "BCA",
+    "semester": 5
+  },
+  {
+    "studentId": "BCA5002",
+    "name": "Rahul Verma",
+    "email": "rahul.verma@example.com",
+    "course": "BCA",
+    "semester": 5
+  },
+  {
+    "studentId": "BCA3001",
+    "name": "Anjali Singh",
+    "email": "anjali.singh@example.com",
+    "course": "BCA",
+    "semester": 3
+  },
+  {
+    "studentId": "CSE5001",
+    "name": "Aditya Kumar",
+    "email": "aditya.kumar@example.com",
+    "course": "B.Tech CSE",
+    "semester": 5
+  },
+  {
+    "studentId": "CSE3001",
+    "name": "Meera Nair",
+    "email": "meera.nair@example.com",
+    "course": "B.Tech CSE",
+    "semester": 3
+  }
+]

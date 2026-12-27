@@ -1,0 +1,13 @@
+subject,course,semester,date,startTime,venue
+Cloud Computing,BCA,5,2026-12-02,10:00,Hall A
+Operating Systems,BCA,5,2026-12-04,10:00,Hall B
+Data Structures,BCA,3,2026-12-05,09:00,Hall C
+Database Management Systems,BCA,3,2026-12-07,14:00,Hall A
+Computer Networks,BCA,5,2026-12-09,10:00,Hall B
+Mathematics III,BCA,3,2026-12-11,09:00,Room 101
+Software Engineering,B.Tech CSE,5,2026-12-03,10:00,Hall D
+Algorithm Design,B.Tech CSE,5,2026-12-06,14:00,Hall D
+Digital Electronics,B.Tech CSE,3,2026-12-08,09:00,Lab 1
+Computer Architecture,B.Tech CSE,5,2026-12-10,10:00,Hall A
+Web Technologies,BCA,5,2026-12-12,14:00,Computer Lab
+Microprocessors,B.Tech CSE,3,2026-12-13,09:00,Lab 2
